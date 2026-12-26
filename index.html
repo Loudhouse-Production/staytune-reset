@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Choose a new password - StayTune</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; min-height: 100vh;
+         display: grid; place-items: center; background: #14141c; color: #f2f2f7; }
+  main { width: 100%; max-width: 26rem; padding: 2rem 1.5rem; box-sizing: border-box; }
+  h1 { font-size: 1.5rem; margin: 0 0 .5rem; text-align: center; }
+  p  { line-height: 1.5; color: #c7c7d1; margin: .5rem 0 1rem; text-align: center; }
+  label { display: block; font-size: .85rem; margin: 1rem 0 .3rem; color: #c7c7d1; }
+  input { width: 100%; box-sizing: border-box; font-size: 1rem; padding: .8rem; border-radius: .6rem; border: 1px solid #3a3a4a;
+          background: #1f1f2b; color: inherit; }
+  button { width: 100%; margin-top: 1.5rem; font-size: 1rem; padding: .85rem; border: 0; border-radius: .6rem; background: #4da3ff;
+           color: #fff; font-weight: 600; cursor: pointer; }
+  button[disabled] { opacity: .6; cursor: default; }
+  #msg { min-height: 1.4rem; margin-top: 1rem; text-align: center; font-size: .95rem; }
+  .err { color: #ff6b6b; } .ok { color: #5fd38d; }
+  @media (prefers-color-scheme: light) {
+    body { background: #f6f6fa; color: #1c1c24; } p, label { color: #4a4a58; }
+    input { background: #fff; border-color: #cfcfdc; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Choose a new password</h1>
+  <p id="intro">Type a new password for your StayTune account.</p>
+  <form id="f" autocomplete="off">
+    <label for="p1">New password</label>
+    <input id="p1" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
+    <label for="p2">Type it again</label>
+    <input id="p2" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
+    <button id="go" type="submit">Save new password</button>
+  </form>
+  <div id="msg" role="status"></div>
+</main>
+
+<script>
+// ── SET THESE TWO BEFORE PUTTING THE PAGE ON THE WEB ─────────────────────────────────────────────
+// The project address and the PUBLIC "anon / publishable" key (Supabase dashboard > Project Settings > API Keys).
+// The public key is meant to be visible in a web page or an app; NEVER put the "service role" or "secret" key here.
+const SUPABASE_URL      = 'https://pohydijemikjbgroiyzr.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBvaHlkaWplbWlramJncm9peXpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNzk5ODEsImV4cCI6MjA5NDk1NTk4MX0.rw5780jD11vVhrdj_KX4gTIQWQMXmgcwns0LIsUwfSc';
+// ────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The reset email's link brings the person here with a short-lived sign-in in the part of the address after "#".
+const hash   = new URLSearchParams(location.hash.replace(/^#/, ''));
+const token  = hash.get('access_token');
+const kind   = hash.get('type');
+const f = document.getElementById('f'), msg = document.getElementById('msg'), go = document.getElementById('go');
+const say = (t, cls) => { msg.textContent = t; msg.className = cls || ''; };
+
+if (!token || kind !== 'recovery') {
+  f.style.display = 'none';
+  document.getElementById('intro').textContent =
+    'This page works only from the link in the password-reset email. Open that email again and tap its link, or ask for a new one from the sign-in screen in the StayTune app (Forgot your password).';
+}
+
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const a = document.getElementById('p1').value, b = document.getElementById('p2').value;
+  if (a.length < 6)  return say('Use at least 6 characters.', 'err');
+  if (a !== b)       return say('The two passwords are not the same.', 'err');
+  go.disabled = true; say('Saving...');
+  try {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/user', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + token },
+      body: JSON.stringify({ password: a })
+    });
+    if (r.ok) {
+      f.style.display = 'none';
+      document.getElementById('intro').textContent = '';
+      say('Your password is changed. Go back to the StayTune app and sign in with it.', 'ok');
+      history.replaceState(null, '', location.pathname);       // the sign-in details leave the address bar
+    } else {
+      let code = ''; try { code = (await r.json()).error_code || ''; } catch (_) {}
+      say(code === 'weak_password'  ? 'That password is too easy to guess. Try a longer one.'
+        : code === 'same_password'  ? 'Choose a password you have not used before.'
+        : r.status === 401 || r.status === 403 ? 'This link has expired. Ask for a new one from the sign-in screen in the StayTune app (Forgot your password).'
+        : 'Could not save it. Please try again.', 'err');
+      go.disabled = false;
+    }
+  } catch (_) {
+    say('Could not reach the server. Check your connection and try again.', 'err');
+    go.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
