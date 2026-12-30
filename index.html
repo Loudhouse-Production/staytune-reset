@@ -49,6 +49,9 @@ const SUPABASE_URL      = 'https://pohydijemikjbgroiyzr.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBvaHlkaWplbWlramJncm9peXpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNzk5ODEsImV4cCI6MjA5NDk1NTk4MX0.rw5780jD11vVhrdj_KX4gTIQWQMXmgcwns0LIsUwfSc';
 // ────────────────────────────────────────────────────────────────────────────────────────────────
 
+// Always use the secure address, keeping the code after "#".
+if (location.protocol === 'http:' && location.hostname === 'reset.staytune.ca') location.replace('https://' + location.host + location.pathname + location.hash);
+
 // The reset email's link brings the person here with a one-time code in the part of the address after "#".
 // The code is only used when they press Save, so a mail scanner that opens the link does not use it up.
 const hash      = new URLSearchParams(location.hash.replace(/^#/, ''));
